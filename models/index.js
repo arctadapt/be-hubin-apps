@@ -1,41 +1,52 @@
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
+// Explicit imports keep Sequelize's PostgreSQL driver and model factories
+// visible to serverless file tracing.
 const Sequelize = require('sequelize');
-const process = require('process');
-const basename = path.basename(__filename);
-const env = process.env.NODE_ENV || 'development';
-const config = require(__dirname + '/../config/config.js')[env];
-const db = {};
+const pg = require('pg');
+const configurations = require('../config/config');
+const factories = [
+  require('./Alumni'),
+  require('./Announcement'),
+  require('./Apply'),
+  require('./ApplyDocument'),
+  require('./Category'),
+  require('./Certification'),
+  require('./Company'),
+  require('./Document'),
+  require('./Education'),
+  require('./Event'),
+  require('./EventParticipant'),
+  require('./Expertise'),
+  require('./Job'),
+  require('./JobQuestion'),
+  require('./Notification'),
+  require('./OrganizationExperience'),
+  require('./Role'),
+  require('./User'),
+  require('./UserActivity'),
+  require('./UserAnswer'),
+  require('./UserPasswordReset'),
+  require('./UserRole'),
+  require('./WorkExperience'),
+  require('./jobwishlist'),
+];
 
-let sequelize;
-if (config.use_env_variable) {
-  sequelize = new Sequelize(process.env[config.use_env_variable], config);
-} else {
-  sequelize = new Sequelize(config.database, config.username, config.password, config);
+const env = process.env.NODE_ENV || 'development';
+const config = { ...configurations[env], dialectModule: pg };
+const db = {};
+const sequelize = config.use_env_variable
+  ? new Sequelize(process.env[config.use_env_variable], config)
+  : new Sequelize(config.database, config.username, config.password, config);
+
+for (const factory of factories) {
+  const model = factory(sequelize, Sequelize.DataTypes);
+  db[model.name] = model;
 }
 
-fs
-  .readdirSync(__dirname)
-  .filter(file => {
-    return (
-      file.indexOf('.') !== 0 &&
-      file !== basename &&
-      file.slice(-3) === '.js' &&
-      file.indexOf('.test.js') === -1
-    );
-  })
-  .forEach(file => {
-    const model = require(path.join(__dirname, file))(sequelize, Sequelize.DataTypes);
-    db[model.name] = model;
-  });
-
-Object.keys(db).forEach(modelName => {
-  if (db[modelName].associate) {
-    db[modelName].associate(db);
-  }
-});
+for (const model of Object.values(db)) {
+  if (model.associate) model.associate(db);
+}
 
 db.sequelize = sequelize;
 module.exports = db;
