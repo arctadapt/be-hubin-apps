@@ -1,0 +1,11 @@
+.env
+node_modules
+/tmp
+/config/config.json
+/public
+/private
+/logs
+stderr.log
+.htaccess
+combined.log
+error.log

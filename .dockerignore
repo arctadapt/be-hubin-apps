@@ -1,0 +1,9 @@
+node_modules
+.git
+.env
+logs
+*.log
+public
+private
+Dockerfile
+docker-compose.yml

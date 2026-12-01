@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: be-hubin-apps:1.1.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # Nilai di bawah selalu menimpa .env karena hanya berlaku di dalam jaringan Docker
+      DB_HOST: db
+      DB_PORT: 5432
+      PORT: 3001
+      UPLOAD_ROOT: /data/uploads
+      NODE_ENV: ${NODE_ENV:-production}
+    ports:
+      # Port host bisa diganti lewat APP_PORT; port container selalu 3001
+      - "${APP_PORT:-3001}:3001"
+    volumes:
+      # Dokumen dan gambar upload bertahan walau container dibuat ulang
+      - uploads_data:/data/uploads
+    command: ["sh", "-c", "npx sequelize-cli db:migrate && node server.js"]
+
+volumes:
+  pgdata:
+  uploads_data:
