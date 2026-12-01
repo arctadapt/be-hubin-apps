@@ -3,7 +3,6 @@ const router = express.Router();
 const AuthController = require('../controllers/AuthController');
 const {
   loginValidation,
-  refreshTokenValidation,
   profileUpdateValidation,
   registerValidation,
   uploadExcelValidation,
@@ -15,6 +14,7 @@ const {
 } = require('../validations/AuthValidation');
 const { validatePayload } = require('../validations');
 const { authenticate, authorize } = require('../middlewares/AuthMiddleware');
+const { authenticateRefresh } = require('../middlewares/RefreshAuthentication');
 const dbTransaction = require('../middlewares/DBTransactionMiddleware');
 const { upload } = require('../middlewares/UploadFileMiddleware');
 const { authLimiter } = require('../middlewares/RateLimitMiddleware');
@@ -23,8 +23,7 @@ router.post('/login', authLimiter, loginValidation, validatePayload, AuthControl
 router.post(
   '/refresh-token',
   authLimiter,
-  refreshTokenValidation,
-  validatePayload,
+  authenticateRefresh,
   AuthController.refreshToken
 );
 router.get('/profile', authenticate, AuthController.getProfile);

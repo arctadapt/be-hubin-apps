@@ -31,6 +31,7 @@ self.login = async (req, res, next) => {
   try {
     const result = await login(req.user)
 
+    res.set('Cache-Control', 'no-store');
     res.cookie('refreshToken', result.refreshToken, {
       ...getRefreshTokenCookieOptions(),
       maxAge: 86400000,
@@ -46,10 +47,11 @@ self.login = async (req, res, next) => {
 
 self.refreshToken = async (req, res, next) => {
   try {
-    const user = req.decodedRefreshToken?.data;
+    const user = req.refreshUser;
 
     const newToken = await refreshToken(user);
 
+    res.set('Cache-Control', 'no-store');
     res.sendSuccess({ token: newToken }, 'Token refreshed successfully', 200, undefined, {
       token: newToken, // dipertahankan untuk kompatibilitas client lama
     });

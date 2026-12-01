@@ -1,10 +1,6 @@
 const bcryptjs = require("bcryptjs");
-const { body, header, cookie, param } = require("express-validator");
+const { body, param } = require("express-validator");
 const { User, Alumni, UserPasswordReset } = require("../models");
-const {
-  decodedRefreshToken,
-  decodedAccessToken,
-} = require("../utils/JWT");
 const { validateExcel } = require(".");
 const xlsx = require('xlsx');
 const moment = require('moment');
@@ -48,44 +44,6 @@ self.loginValidation = [
       const isValid =
         req.user && (await bcryptjs.compare(val, req?.user?.password));
       if (!isValid) throw new Error("Invalid password.");
-      return true;
-    }),
-];
-
-self.refreshTokenValidation = [
-  header("Authorization")
-    .notEmpty()
-    .withMessage("Access Denied!")
-    .bail()
-    .custom((val, { req }) => {
-      const token = val.split(" ")[1];
-      if (!token) throw new Error("Access Denied!");
-
-      const decodedAccess = decodedAccessToken(token, {
-        ignoreExpiration: true,
-      });
-      req.decodedAccessToken = decodedAccess;
-      return true;
-    }),
-  cookie("refreshToken")
-    .notEmpty()
-    .withMessage("Access Denied!")
-    .bail()
-    .custom(async (val, { req }) => {
-      const decodedAccess = req.decodedAccessToken;
-      if (!decodedAccess) return true;
-
-      const docodedRefresh = decodedRefreshToken(val);
-      if (decodedAccess.data.id !== docodedRefresh.data.id)
-        throw new Error("Invalid Token");
-
-      const activeUser = await User.findOne({
-        where: { id: docodedRefresh.data.id, deletedAt: null },
-        attributes: ["id"],
-      });
-      if (!activeUser) throw new Error("Invalid Token");
-
-      req.decodedRefreshToken = docodedRefresh;
       return true;
     }),
 ];
