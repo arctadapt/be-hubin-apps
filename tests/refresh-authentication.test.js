@@ -1,6 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createRefreshAuthentication } = require('../middlewares/RefreshAuthentication');
+const loadWithMocks = require('./load-with-mocks');
+const HttpError = require('../utils/HttpError');
+const { createRefreshAuthentication } = loadWithMocks('middlewares/RefreshAuthentication.js', {
+  '../models': { User: { findOne: () => assert.fail('Unexpected real database lookup') } },
+  '../utils/JWT': {
+    decodedRefreshToken: () => assert.fail('Unexpected real refresh verification'),
+    decodedAccessToken: () => assert.fail('Unexpected real access verification'),
+  },
+  '../utils/HttpError': HttpError,
+});
 
 const user = { id: 'user-a', username: 'demo', roles: [{ role_name: 'Hubin' }] };
 function run({ cookie, header, active = user, refreshId = 'user-a', accessId = 'user-a', expired = false, dbError = false } = {}) {
