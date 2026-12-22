@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { sendResetPasswordEmail, buildResetEmail } = require('../utils/SendOTPEmail');
+const loadWithMocks = require('./load-with-mocks');
+const { sendResetPasswordEmail, buildResetEmail } = loadWithMocks('utils/SendOTPEmail.js', {
+  nodemailer: { createTransport: () => assert.fail('Unexpected SMTP connection') },
+});
 
 const env = { MAIL_MAILER: 'resend', RESEND_API_KEY: 're_mock_not_real', RESEND_FROM_EMAIL: 'Hubin Apps <sender@example.com>' };
 const url = 'https://example.com/reset-password/mock-token';
